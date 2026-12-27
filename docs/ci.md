@@ -12,6 +12,9 @@ validate ──┬── lint ─────┐
                        └── test[4 OS] ────────────────┴── gate ── package
 ```
 
+The `[4 OS]` Build/Test matrices still list `macos-15`, but that leg is currently
+skipped (see "Why the matrix looks like this" below), so three OSes actually run.
+
 `gate` is a fan-in with no work of its own: it exists so branch protection has one
 required check instead of one per platform per stage. `package` depends on it, so a
 jar is only built for a commit whose tests and GUI runs all passed.
@@ -25,8 +28,8 @@ external caller keep working.
 | `Lint / Workflows` | _lint.yml | actionlint, zizmor, YAML parse, LF-only blobs, no case collisions |
 | `Format / Spotless` | _format.yml | palantir-java-format, JSON trailing whitespace, final newlines |
 | `JDK matrix / <vendor>` | _jdkmatrix.yml | the sources compile with Oracle OpenJDK, Corretto, Zulu, Oracle JDK and Temurin |
-| `Build / <os>` | _build.yml | `-Xlint:all -Werror` and ErrorProne on main sources |
-| `Test / <os>` | _test.yml | unit tests, JaCoCo gate, GameTests, dedicated-server smoke |
+| `Build / <os>` | _build.yml | `-Xlint:all -Werror` and ErrorProne on main sources (macOS leg skipped, not removed) |
+| `Test / <os>` | _test.yml | unit tests, JaCoCo gate, GameTests, dedicated-server smoke (macOS leg skipped, not removed) |
 | `GUI / <os>` | _gui.yml | a real OS click reaches the forge screen and its button (Linux, both Windows images) |
 | `Gate` | _gate.yml | fan-in over Test and GUI; the single check to require |
 | `Package / Jar` | _package.yml | jar contents, checksums, build provenance attestation |
@@ -38,6 +41,18 @@ and `windows-2025` is Server 2025; they approximate the Windows 10 and Windows 1
 kernel families and are the closest hosted targets. No self-hosted runner is used.
 
 `macos-15` is arm64. An Intel macOS run is a nightly-only concern, not a PR gate.
+
+macOS legs are currently **skipped, not removed**: `macos-15` stays in the full
+Build and Test matrices in `_build.yml` and `_test.yml`, but each job carries a
+job-level `if: ${{ !startsWith(matrix.os, 'macos') }}`. That condition is
+evaluated before a runner is assigned, so no macOS runner is allocated (and no
+macOS minutes are billed); the leg is reported as skipped rather than deleted or
+left pending, which keeps the `Build / macos-15` and `Test / macos-15` check
+names stable for branch protection. The `startsWith` guard covers any future
+macOS image, not only `macos-15`. To resume macOS runs, delete those two `if`
+lines — no matrix entries need to be restored. Every other workflow already runs
+only on `ubuntu-*` (so it never schedules a macOS runner), and `_gui.yml` has no
+macOS leg at all, for the GPU/OpenGL reason below.
 
 ## The JDK vendor matrix is not decorative
 
