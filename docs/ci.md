@@ -42,17 +42,24 @@ kernel families and are the closest hosted targets. No self-hosted runner is use
 
 `macos-15` is arm64. An Intel macOS run is a nightly-only concern, not a PR gate.
 
-macOS legs are currently **skipped, not removed**: `macos-15` stays in the full
-Build and Test matrices in `_build.yml` and `_test.yml`, but each job carries a
-job-level `if: ${{ !startsWith(matrix.os, 'macos') }}`. That condition is
-evaluated before a runner is assigned, so no macOS runner is allocated (and no
-macOS minutes are billed); the leg is reported as skipped rather than deleted or
-left pending, which keeps the `Build / macos-15` and `Test / macos-15` check
-names stable for branch protection. The `startsWith` guard covers any future
-macOS image, not only `macos-15`. To resume macOS runs, delete those two `if`
-lines — no matrix entries need to be restored. Every other workflow already runs
-only on `ubuntu-*` (so it never schedules a macOS runner), and `_gui.yml` has no
-macOS leg at all, for the GPU/OpenGL reason below.
+macOS legs are currently **skipped, not removed**: `macos-15` stays in the `os`
+list of the full Build and Test matrices in `_build.yml` and `_test.yml`, but
+each matrix carries an `exclude: [{os: macos-15}]` block, so that combination is
+never scheduled — no macOS runner is allocated and no macOS minutes are billed.
+To resume macOS runs, delete those two `exclude` blocks; there are no matrix
+entries to restore.
+
+A job-level `if` cannot skip one matrix leg instead: GitHub evaluates it before
+the matrix is applied and rejects the `matrix` context there (`Unrecognized
+named-value: 'matrix'`, verified on a real run), and skipping every step would
+still allocate a macOS runner for the job. An excluded leg simply does not
+appear as a check, which is safe here precisely because branch protection
+requires only the `Gate` fan-in (which needs the Build/Test jobs as a whole),
+not the per-OS leg names — cf. the `paths-ignore` warning at the end of this
+file. If a future macOS image is added to either `os` list, add it to the
+matching `exclude` block too. Every other workflow already runs only on
+`ubuntu-*` (so it never schedules a macOS runner), and `_gui.yml` has no macOS
+leg at all, for the GPU/OpenGL reason below.
 
 ## The JDK vendor matrix is not decorative
 

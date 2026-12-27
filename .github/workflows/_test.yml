@@ -15,21 +15,17 @@ permissions:
 jobs:
   test:
     name: ${{ matrix.os }}
-    # Skip, do not remove, macOS: macos-15 stays in the matrix below so the
-    # check name is preserved and re-enabling is a one-line change, but this
-    # job-level `if` is evaluated before a runner is assigned, so no macOS
-    # runner (or macOS minutes) is ever allocated for that leg. The leg is
-    # reported as skipped, not deleted or left pending. Delete this `if` to
-    # resume macOS runs. Mirrored in _build.yml; _gui.yml has no macOS leg.
-    if: ${{ !startsWith(matrix.os, 'macos') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        # macos-15 stays in the full matrix; its leg is currently skipped
-        # by the job-level `if` above (see _build.yml).
+        # macos-15 stays in the full matrix list below, but is excluded so
+        # its leg does not run (see _build.yml for why a job-level `if`
+        # cannot do this).
         os: ${{ fromJSON(inputs.scope == 'quick' && '["ubuntu-24.04","windows-2025"]' || '["ubuntu-24.04","windows-2022","windows-2025","macos-15"]') }}
+        exclude:
+          - os: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
