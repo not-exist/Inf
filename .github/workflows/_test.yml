@@ -20,7 +20,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # macos-15 stays in the full matrix list below, but is excluded so
+        # its leg does not run (see _build.yml for why a job-level `if`
+        # cannot do this).
         os: ${{ fromJSON(inputs.scope == 'quick' && '["ubuntu-24.04","windows-2025"]' || '["ubuntu-24.04","windows-2022","windows-2025","macos-15"]') }}
+        exclude:
+          - os: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
