@@ -22,9 +22,20 @@ jobs:
       matrix:
         # windows-2022 and windows-2025 are Server builds: they approximate the
         # Windows 10 and Windows 11 kernel families, and are the closest hosted
-        # images to those desktops. macOS 15 is arm64; the Intel variant runs
-        # on a schedule instead of every PR.
+        # images to those desktops. macOS 15 is arm64 and stays in the full
+        # matrix list below, but is excluded underneath so its leg does not run.
         os: ${{ fromJSON(inputs.scope == 'quick' && '["ubuntu-24.04","windows-2025"]' || '["ubuntu-24.04","windows-2022","windows-2025","macos-15"]') }}
+        # Skip, do not remove, macOS. Keeping macos-15 in `os` and excluding
+        # that one combination means no macOS runner is allocated; deleting
+        # this block resumes macOS runs with nothing to restore. A job-level
+        # `if` cannot skip a single matrix leg: GitHub evaluates it before
+        # the matrix is applied and rejects `matrix` there ("Unrecognized
+        # named-value: 'matrix'"), and skipping every step would still
+        # allocate a macOS runner. Mirrored in _test.yml; _gui.yml has no
+        # macOS leg. The required check remains Gate (see _gate.yml), which
+        # needs this job as a whole, not individual legs.
+        exclude:
+          - os: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
