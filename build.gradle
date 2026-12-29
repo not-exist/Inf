@@ -282,7 +282,7 @@ tasks.withType(JavaCompile).configureEach {
 // analysis is skipped for non-main source sets because the modding classpath
 // makes those compilations several times slower for no extra signal.
 dependencies {
-    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.google.errorprone:error_prone_core:2.54.0'
 }
 
 tasks.named('compileJava', JavaCompile).configure {
